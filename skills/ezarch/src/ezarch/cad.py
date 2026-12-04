@@ -232,6 +232,21 @@ def render(doc, scale=None, layout_name='Model', handles=None, region=None, *,
                 hi[i] += .05 / factor
         bounds = BoundingBox2d([lo, hi])
     width, height = [v * factor + margin * 2 for v in bounds.size]
+    outside = []
+    if scale is not None:
+        # Facts only: which objects land outside the printed page. No verdict is attached.
+        for entity in candidates:
+            extent = bbox.extents([entity], fast=True)
+            if not extent.has_data:
+                continue
+            x0 = (extent.extmin.x - bounds.extmin.x) * factor + margin
+            y0 = (extent.extmin.y - bounds.extmin.y) * factor + margin
+            x1 = (extent.extmax.x - bounds.extmin.x) * factor + margin
+            y1 = (extent.extmax.y - bounds.extmin.y) * factor + margin
+            if x0 < -1e-9 or y0 < -1e-9 or x1 > width + 1e-9 or y1 > height + 1e-9:
+                outside.append({'handle': entity.dxf.handle, 'type': entity.dxftype(),
+                                'layer': entity.dxf.layer,
+                                'box_mm': [round(v, 2) for v in (x0, y0, x1, y1)]})
     page = layout.Page(width, height, margins=layout.Margins.all(margin))
     settings = layout.Settings(scale=factor, fit_page=False,
                                output_coordinate_space=max(width, height) * 72 / 25.4)
@@ -242,11 +257,14 @@ def render(doc, scale=None, layout_name='Model', handles=None, region=None, *,
     player.replay(renderer)
     content = renderer.get_pdf_bytes()
     renderer.doc.close()
-    return content, {'layout': layout_name, 'width_mm': width, 'height_mm': height,
-                     'source_region': [*bounds.extmin, *bounds.extmax], 'scale': scale,
-                     'skipped': warnings, 'view_source': 'native_cad',
-                     'display_tolerance_paper_mm': .02,
-                     'minimum_dash_hatch_spacing_paper_mm': .05}
+    report = {'layout': layout_name, 'width_mm': width, 'height_mm': height,
+              'source_region': [*bounds.extmin, *bounds.extmax], 'scale': scale,
+              'skipped': warnings, 'view_source': 'native_cad',
+              'display_tolerance_paper_mm': .02,
+              'minimum_dash_hatch_spacing_paper_mm': .05}
+    if scale is not None:
+        report['outside_sheet'] = {'count': len(outside), 'items': outside[:20]}
+    return content, report
 
 
 def plot(doc, output, scale=None, layout_name='Model', handles=None, region=None, dpi=150,

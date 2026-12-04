@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Report paper-space objects outside the sheet (`outside_sheet`) when a print scale is known: handle, type, layer and paper bounds, capped at 20 with a count. The field is absent for unscaled previews, so a missing field cannot read as a pass. No verdict, no blocking, no automatic repositioning.
+- Document how an inner volume meets an existing wall: take the host inner face coordinates instead of re-deriving an offset, and check connectivity and gap with native geometry.
+
 ## 0.7.1
 
 - Limit routine CI to package completeness and local links; keep tests and wheel builds available on demand. Version tags run the release workflow without duplicating routine CI.
