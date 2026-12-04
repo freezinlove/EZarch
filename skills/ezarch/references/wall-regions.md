@@ -30,6 +30,23 @@
 
 `fill` 是调用者定义的填充角色；与 `role` 的表达由 [SymbolStyle 与 place_symbol](editable-components.md#几何表达与目标文档) 决定。原生实体可直接编辑、写入自选图层/块或自行导出；不自动覆盖旧墙、编号、加门窗或创建成果文件。也可跳过 Symbol，直接使用 Shapely 结果或已有 Drawing 接口。
 
+## 与既有墙相接
+
+内置体量（舞台、加工间、卫生组团等）贴靠外墙时，墙线取外墙内表面的实际坐标，不要再从边中点和墙厚重新偏移一次：手写的偏移量会与内表面留缝，图上读成两道墙。`wall_band` 结果的内表面就是 `interiors`。
+
+```python
+from ezarch.wall_regions import wall_region
+from shapely.geometry import LineString
+
+inner = host.interiors[0]                  # 外墙内表面：现成坐标
+p, q = list(inner.coords)[4:6]             # 选定的那一段
+side = wall_region(LineString([p, q]), width=120, cap="flat", join="mitre")
+```
+
+一个直线段加厚出来就是一个矩形；墙带只做一侧要自己取边界段，`wall_band` 对所有边界一起偏移，没有分区参数。开口也按段直接画，比"整墙再扣洞"更好核对每一段的长度。
+
+扣洞本身不会把墙切碎：120 墙扣掉 5 m 开口后仍是连通面。图上读成断墙时，先核对墙厚与笔宽是否与比例相称、贴墙那段是否另画了一条带，而不是继续改几何。结果连成一块还是几块、与另一实体是否接触，用原生几何直接问：`len(geom.geoms)`、`geom.distance(other)`，单位随输入。
+
 ## 来源与验证边界
 
 路径双侧加厚、合并、裁剪及显式门窗矩形扣除来自小学 CAD 修订；边界内外偏移墙带同时来自住宅底图重建。提取保留几何运算，去掉项目坐标、固定 240/300 mm 厚度、门窗推断、楼层策略及调用编排。住宅原脚本另有精度网格、小面删除、buffer 补缝等修复行为，这些没有移入本模块。

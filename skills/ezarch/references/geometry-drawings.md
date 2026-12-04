@@ -28,7 +28,7 @@
 
 ## 保存与继续修改
 
-`drawing.save(stem, formats={"dxf", "pdf", "svg", "png"})` 默认从当前 CAD 实体生成预览；原生修改、图层变化和组件放置均会进入下一次导出。bounds 定义固定源范围，scale 与 margin 确定纸幅。返回视图尺寸、实际格式与前端跳过的对象，不返回设计通过结论。
+`drawing.save(stem, formats={"dxf", "pdf", "svg", "png"})` 默认从当前 CAD 实体生成预览；原生修改、图层变化和组件放置均会进入下一次导出。bounds 定义固定源范围，scale 与 margin 确定纸幅。返回视图尺寸、实际格式与前端跳过的对象，不返回设计通过结论。已知出图比例时另返回 `outside_sheet`：落在纸面外的对象（handle、类型、图层、纸面 mm 包围框）与条数，最多列 20 条；没有比例时该字段不出现，表示预览没有纸面这一说，而不是已经检查过。字段只描述位置，不判断这些对象该不该在纸外。
 
 CAD 的 TEXT、曲线、DIMENSION 等保留在 DXF 中；默认 SVG/PDF 中的 CAD 文字为轮廓路径。需要可编辑 SVG/PDF 文字时，可直接用 [Canvas.text](diagrams-boards.md)，或显式 `save(..., view_source="canvas")` 导出 Drawing 的旧绘制记录。后者只包含 Drawing 方法记录和直接加入 drawing.canvas 的内容，**不追踪原生实体编辑，也不包含 drawing.symbol 放置**；适用于有意维护这份独立画布的项目。两种来源不自动混合。
 
